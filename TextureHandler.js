@@ -7,17 +7,17 @@ function LoadTexture(url, defaultColor = [255, 255, 255, 255]) {
 
     gl.bindTexture(gl.TEXTURE_2D, texture);
 
-    // Texture parameters
+    // CGW - Repeat texture outside the [0, 1] range
     gl.texParameteri(
         gl.TEXTURE_2D,
         gl.TEXTURE_WRAP_S,
-        gl.CLAMP_TO_EDGE
+        gl.REPEAT
     );
 
     gl.texParameteri(
         gl.TEXTURE_2D,
         gl.TEXTURE_WRAP_T,
-        gl.CLAMP_TO_EDGE
+        gl.REPEAT
     );
 
     gl.texParameteri(

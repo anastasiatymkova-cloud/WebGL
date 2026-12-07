@@ -1,68 +1,116 @@
-# WebGL ControlTask — Variant 18
+# WebGL CGW — Variant 18
 
-## Three-Texture Rendering and Normal Mapping
-This project extends Practical Assignment 2 (PA2) by adding three-texture rendering and per-pixel normal mapping to a mathematical 3D surface.
+## Operations on Texture Coordinates: Texture Rotation
+This project extends the Control Task by implementing
+texture rotation around a user-defined point on a
+pear-shaped mathematical surface.
 
-**Variant 18: Prioritize Normal**
+**Variant 18 — Texture Rotation**
 
 ## Surface Model
-The application renders a pear-shaped surface of revolution defined by:
+The application renders a surface of revolution
+defined by the following equation:
 
 z³(a − z) − b²(x² + y²) = 0
 
-The surface is generated parametrically using indexed triangles and analytic vertex normals.
+The surface is generated parametrically using indexed
+triangles, analytic vertex normals and tangent vectors.
 
 ## Implemented Features
-- Diffuse texture for surface color.
-- Specular texture for reflected highlights.
-- Normal texture for per-pixel surface detail.
-- UV texture coordinates and tangent vectors.
-- Gram-Schmidt orthogonalization with normal priority.
-- TBN matrix for tangent-space normal mapping.
-- Ambient, diffuse and specular lighting.
-- Rotating point light source.
+
+### CGW Features
+- Texture rotation from -180° to +180°.
+- Rotation around a user-defined point.
+- Keyboard-based rotation center movement.
+- Rotation center visualization on the 3D surface.
+- Synchronized 2D and 3D visualizations.
+- Interactive UV coordinate grid.
+- Simultaneous transformation of diffuse, specular
+  and normal textures.
+- Texture repetition outside the original UV range.
+- Tangent-space normal component reorientation.
+- Reset texture transformation.
+
+### Preserved Features
 - Interactive 3D model rotation.
 - Adjustable U and V surface segments.
-- Normal Mapping ON/OFF comparison.
+- Diffuse, specular and normal texture mapping.
+- Gram-Schmidt orthogonalization with normal priority.
+- TBN matrix construction.
+- Per-pixel lighting.
+- Rotating point light source.
+- Normal Mapping ON/OFF control.
 
-## Variant 18 — Normal Priority
-Gram-Schmidt orthogonalization preserves the normal vector and corrects the tangent:
+## Mathematical Background
+Texture rotation around an arbitrary point is
+performed using the following transformation:
 
-```glsl
-vec3 N = normalize(vNormalEye);
+P' = C + R(-α)(P - C)
 
-vec3 T = normalize(
-    vTangentEye - N * dot(N, vTangentEye)
-);
+Where:
+- P — original texture coordinates.
+- C — rotation center.
+- α — user-defined rotation angle.
+- R — two-dimensional rotation matrix.
+- P' — transformed texture coordinates used
+  for texture sampling.
 
-vec3 B = normalize(cross(N, T));
-```
+The surface parameters are normalized to [0, 1].
 
-The resulting TBN matrix transforms normals from tangent space into eye space for per-pixel lighting.
+Texture coordinate correspondence:
+- s = normalized v
+- t = normalized u
 
-## Project Files
-- `index.html` — user interface.
-- `main.js` — WebGL initialization, lighting and interaction.
-- `Model.js` — surface geometry, normals, tangents and GPU buffers.
-- `shader.gpu` — vertex and fragment shaders.
-- `TextureHandler.js` — texture loading.
+The transformation is performed in the fragment
+shader without modifying the surface geometry.
+
+## Controls
+Rotation Angle - Rotate textures
+A - Decrease U coordinate
+D - Increase U coordinate
+W - Increase V coordinate
+S - Decrease V coordinate
+Mouse Drag - Rotate the 3D model
+U/V Sliders - Adjust surface granularity
+Normal Mapping - Enable or disable normal mapping
+Reset - Restore the initial texture transformation
+
+## Project Structure
+- `index.html` — graphical user interface.
+- `main.js` — WebGL initialization, texture rotation
+  controls and 2D visualization.
+- `Model.js` — surface geometry and GPU buffers.
+- `shader.gpu` — texture coordinate transformation,
+  normal mapping and lighting.
+- `TextureHandler.js` — texture loading and repetition.
 - `generate_textures.py` — procedural texture generation.
 - `textures/` — diffuse, specular and normal textures.
 - `Utils/` — matrix operations and trackball rotation.
 
 ## How to Run
-1. Open the project folder in Visual Studio Code.
-2. Install the Live Server extension.
-3. Open `index.html` with Live Server.
-4. Rotate the 3D model using the mouse.
-5. Adjust U and V segments using the sliders.
-6. Toggle Normal Mapping to compare the lighting results.
+1. Clone the repository.
+2. Switch to the CGW branch.
+3. Open the project folder in Visual Studio Code.
+4. Start a local server using:
 
-The generated PNG textures are included in the project.
+   ```bash
+   python -m http.server 8000
+   ```
+
+5. Open http://localhost:8000/index.html
+6. Adjust the rotation angle and use WASD keys
+   to move the rotation center.
 
 ## Technologies
-JavaScript, WebGL 1.0, GLSL, HTML, CSS, Python and Pillow.
+- WebGL 1.0
+- GLSL
+- JavaScript
+- HTML5 Canvas
+- HTML
+- CSS
+- Python and Pillow
 
 ## Author
-TR-62mp Anastasiia Tymkova    
+TR-62mp Anastasiia Tymkova
 Variant 18
+Branch: CGW

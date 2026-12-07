@@ -61,28 +61,70 @@ uniform sampler2D iTMU2;
 // Normal mapping control
 uniform float NormalMapStrength;
 
+// CGW - Texture rotation parameters
+uniform float TextureRotationAngle;
+uniform vec2 TextureRotationCenter;
+
 varying vec2 vTexCoord;
 varying vec3 vPositionEye;
 varying vec3 vNormalEye;
 varying vec3 vTangentEye;
 
+// CGW - Rotate texture coordinates around a specified point
+vec2 RotateTextureCoordinates(vec2 texCoord, vec2 center, float angle) {
+    // Translate the rotation center to the origin
+    vec2 offset = texCoord - center;
+
+    // Calculate rotation coefficients
+    float c = cos(angle);
+    float s = sin(angle);
+
+    // Rotate texture coordinates
+    vec2 rotated = vec2(
+        offset.x * c - offset.y * s,
+        offset.x * s + offset.y * c
+    );
+
+    // Translate back to the original position
+    return rotated + center;
+}
+
 void main() {
+
+    // CGW - Transform texture coordinates
+    vec2 rotatedTexCoord = RotateTextureCoordinates(
+        vTexCoord,
+        TextureRotationCenter,
+        -TextureRotationAngle
+    );
 
     // 1. Read diffuse texture
     vec4 diffuseSample =
-        texture2D(iTMU0, vTexCoord);
+        texture2D(iTMU0, rotatedTexCoord);
 
     // 2. Read specular texture
     vec3 specularSample =
-        texture2D(iTMU1, vTexCoord).rgb;
+        texture2D(iTMU1, rotatedTexCoord).rgb;
 
     // 3. Read normal texture
     vec3 sampledNormal =
-        texture2D(iTMU2, vTexCoord).rgb;
+        texture2D(iTMU2, rotatedTexCoord).rgb;
 
     // Convert RGB [0,1] to normal [-1,1]
     sampledNormal =
         sampledNormal * 2.0 - 1.0;
+
+    // CGW - Rotate tangent-space normal components
+    float normalCos = cos(TextureRotationAngle);
+    float normalSin = sin(TextureRotationAngle);
+
+    sampledNormal.xy = vec2(
+        sampledNormal.x * normalCos -
+        sampledNormal.y * normalSin,
+
+        sampledNormal.x * normalSin +
+        sampledNormal.y * normalCos
+    );
 
 
     // GRAM-SCHMIDT ORTHOGONALIZATION
@@ -166,6 +208,34 @@ void main() {
     // Final fragment color
     vec3 finalColor =
         ambient + diffuse + specular;
+
+    // CGW - Distance to the texture rotation center
+    vec2 pivotOffset = abs(
+        vTexCoord - TextureRotationCenter
+    );
+
+    // Handle periodic V parameter at the texture seam
+    pivotOffset.x = min(
+        pivotOffset.x,
+        1.0 - pivotOffset.x
+    );
+
+    // Calculate distance in texture coordinate space
+    float pivotDistance = length(pivotOffset);
+
+    // CGW - Rotation center marker radii
+    float markerRadius = 0.012;
+    float borderRadius = 0.016;
+
+    // Draw the white marker border
+    if (pivotDistance < borderRadius) {
+        finalColor = vec3(1.0, 1.0, 1.0);
+    }
+
+    // Draw the red rotation center
+    if (pivotDistance < markerRadius) {
+        finalColor = vec3(1.0, 0.1, 0.1);
+    }
 
     gl_FragColor = vec4(
         clamp(finalColor, 0.0, 1.0),

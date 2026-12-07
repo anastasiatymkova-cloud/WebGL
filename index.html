@@ -6,7 +6,8 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>ControlTask | Normal Mapping - Variant 18</title>
+    <title>CGW | Texture Rotation - Variant 18</title>
+    <link rel="icon" href="data:,">
 
     <style>
         * {
@@ -272,6 +273,145 @@
             cursor: pointer;
         }
 
+        .pivot-coordinates {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .pivot-card {
+            background: #101827;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .pivot-label {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .pivot-value {
+            color: #67d9cf;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .keyboard-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .keyboard-row {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .keyboard-row kbd {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 42px;
+            height: 42px;
+            background: #101827;
+            border: 1px solid #475569;
+            border-radius: 7px;
+            color: #67d9cf;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .keyboard-description {
+            color: #94a3b8;
+            font-size: 13px;
+            text-align: center;
+            line-height: 1.7;
+        }
+
+        .reset-button {
+            width: 100%;
+            padding: 12px 20px;
+            background: #164e4b;
+            color: #67d9cf;
+            border: 1px solid #2dd4bf;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .reset-button:hover {
+            background: #205e59;
+        }
+
+        .visualization-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .visualization-panel {
+            min-width: 0;
+            background: #080d16;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 14px;
+        }
+
+        .visualization-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 15px;
+            margin-bottom: 14px;
+            color: #e2e8f0;
+        }
+
+        .uv-canvas-holder {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            padding: 0;
+        }
+
+        #uvcanvas {
+            display: block;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            height: auto;
+            border-radius: 8px;
+            background: #000000;
+        }
+
+        .visualization-description {
+            text-align: center;
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 12px;
+            line-height: 1.6;
+        }
+
+        .visualization-panel #canvas-holder {
+            padding: 0;
+        }
+
+        .visualization-panel #webglcanvas {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 1 / 1;
+        }
+
+        @media (max-width: 800px) {
+            .visualization-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 
     <script src="./Utils/trackball-rotator.js"></script>
@@ -290,7 +430,7 @@
         <header>
             <div class="logo">WebGL Surface Viewer</div>
             <div class="assignment">
-                CONTROL TASK
+                CGW - TEXTURE ROTATION
             </div>
         </header>
 
@@ -302,11 +442,11 @@
             <h1>Surface of Revolution "Pear"</h1>
 
             <p class="description">
-                Interactive 3D visualization of a pear-shaped
-                mathematical surface with diffuse, specular
-                and normal textures. The application implements
-                per-pixel lighting and Gram-Schmidt
-                orthogonalization with normal priority
+                Interactive 3D visualization of a pear-shaped mathematical
+                surface with diffuse, specular and normal textures.
+                The application implements texture rotation around
+                a user-defined point in the surface parameter space (u, v).
+                The rotation center can be moved using the W, A, S, D keys
                 according to Variant 18.
             </p>
         </section>
@@ -395,12 +535,90 @@
 
         </section>
 
+        <section class="controls">
+
+            <h3>Texture Rotation</h3>
+
+            <div class="control-group">
+
+                <div class="control-header">
+                    <label for="rotation-slider">
+                        Rotation Angle
+                    </label>
+                    <span id="rotation-value">0°</span>
+                </div>
+
+                <input
+                    type="range"
+                    id="rotation-slider"
+                    min="-180"
+                    max="180"
+                    step="1"
+                    value="0"
+                >
+
+            </div>
+
+            <div class="control-group">
+
+                <div class="control-header">
+                    <label>Rotation Center</label>
+                </div>
+
+                <div class="pivot-coordinates">
+
+                    <div class="pivot-card">
+                        <div class="pivot-label">U Coordinate</div>
+                        <div class="pivot-value" id="pivot-u">
+                            0.50
+                        </div>
+                    </div>
+
+                    <div class="pivot-card">
+                        <div class="pivot-label">V Coordinate</div>
+                        <div class="pivot-value" id="pivot-v">
+                            0.50
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="control-group">
+
+                <div class="keyboard-controls">
+
+                    <div class="keyboard-row">
+                        <kbd>W</kbd>
+                    </div>
+
+                    <div class="keyboard-row">
+                        <kbd>A</kbd>
+                        <kbd>S</kbd>
+                        <kbd>D</kbd>
+                    </div>
+
+                </div>
+
+                <p class="keyboard-description">
+                    A / D - Move along U<br>
+                    W / S - Move along V
+                </p>
+
+            </div>
+
+            <button id="reset-texture" class="reset-button">
+                Reset Texture Rotation
+            </button>
+
+        </section>
 
         <section class="viewer">
 
             <div class="viewer-header">
                 <div class="viewer-title">
-                    3D Textured Model - Normal Mapping
+                    Texture Rotation - 2D and 3D Visualization
                 </div>
 
                 <div class="viewer-badge">
@@ -408,12 +626,49 @@
                 </div>
             </div>
 
-            <div id="canvas-holder">
-                <canvas id="webglcanvas"></canvas>
+            <!-- CGW - Synchronized 2D and 3D visualization -->
+            <div class="visualization-grid">
+
+                <!-- 2D Texture Coordinate Space -->
+                <div class="visualization-panel">
+                    <div class="visualization-title">
+                        2D Texture Coordinate Space
+                    </div>
+
+                    <div class="uv-canvas-holder">
+                        <canvas
+                            id="uvcanvas"
+                            width="512"
+                            height="512">
+                        </canvas>
+                    </div>
+
+                    <div class="visualization-description">
+                        S = V / T = U |
+                        Red point - rotation center
+                    </div>
+                </div>
+
+                <!-- 3D Surface -->
+                <div class="visualization-panel">
+                    <div class="visualization-title">
+                        3D Textured Surface
+                    </div>
+
+                    <div id="canvas-holder">
+                        <canvas id="webglcanvas"></canvas>
+                    </div>
+
+                    <div class="visualization-description">
+                        Surface of Revolution "Pear"
+                    </div>
+                </div>
             </div>
 
             <div class="viewer-footer">
-                Drag to rotate the model. The light source rotates automatically.
+                Drag to rotate the model.
+                Use W, A, S, D to move the texture rotation center.
+                The light source rotates automatically.
             </div>
 
         </section>
@@ -423,35 +678,25 @@
             <h3>About the Model</h3>
             
             <p>
-                This application renders a pear-shaped
-                mathematical surface defined by a parametric
-                equation using indexed triangles and WebGL.
+                This application extends the Control Task by implementing
+                texture rotation around a user-defined point on a pear-shaped
+                surface, according to Variant 18.
 
-                The model extends Practical Assignment 2
-                by introducing three texture maps:
-                diffuse, specular and normal.
+                The rotation angle ranges from -180° to +180°, and the
+                rotation center is controlled using the WASD keys.
 
-                The diffuse texture controls the surface
-                color, while the specular texture controls
-                the intensity of reflected highlights.
+                Synchronized 2D and 3D visualizations demonstrate the
+                transformation of diffuse, specular and normal textures.
 
-                The normal texture provides per-pixel
-                normals for detailed surface lighting.
-
-                Gram-Schmidt orthogonalization is used
-                to construct an orthonormal TBN basis.
-                According to Variant 18, the normal vector
-                is prioritized and the tangent is corrected.
-
-                The application also includes a rotating
-                light source, interactive model rotation
-                and adjustable surface granularity.
+                The application preserves normal mapping, Gram-Schmidt
+                orthogonalization with normal priority, rotating lighting,
+                interactive model rotation and adjustable surface granularity.
             </p>
         </section>
 
         <footer>
-            WebGL ControlTask |
-            Variant 18 | Three Textures & Normal Priority
+            WebGL CGW |
+            Variant 18 | Texture Rotation
         </footer>
 
     </div>

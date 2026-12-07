@@ -5,6 +5,21 @@ let surface;                    // A surface model
 let shProgram;                  // A shader program
 let spaceball;                  // A SimpleRotator object that lets the user rotate the view by mouse.
 
+// CGW - Texture rotation state
+let textureRotationAngle = 0;
+
+// Normalized surface parameters
+let pivotU = 0.5;
+let pivotV = 0.5;
+
+// CGW - Rotation center movement step
+const PIVOT_STEP = 0.02;
+
+// CGW - 2D texture visualization
+let uvCanvas = null;
+let uvContext = null;
+let uvTextureImage = null;
+
 function deg2rad(angle) {
     return angle * Math.PI / 180;
 }
@@ -36,6 +51,10 @@ function ShaderProgram(name, program) {
 
     // Normal mapping control
     this.iNormalMapStrength = null;
+
+    // CGW - Texture rotation uniforms
+    this.iTextureRotationAngle = null;
+    this.iTextureRotationCenter = null;
 
     this.Use = function() {
         gl.useProgram(this.prog);
@@ -176,6 +195,19 @@ function draw() {
         normalMapEnabled ? 1.0 : 0.0
     );
 
+    // CGW - Pass texture rotation angle to GPU
+    gl.uniform1f(
+        shProgram.iTextureRotationAngle,
+        deg2rad(textureRotationAngle)
+    );
+
+    // CGW - Pass texture rotation center to GPU
+    gl.uniform2f(
+        shProgram.iTextureRotationCenter,
+        pivotV,
+        pivotU
+    );
+
     // Draw the textured pear surface
     surface.Draw();
 }
@@ -247,6 +279,311 @@ function initSurfaceControls() {
     updateSurface();
 }
 
+// CGW - Initialize the 2D texture visualization
+function initUVPreview() {
+
+    uvCanvas =
+        document.getElementById("uvcanvas");
+
+    uvContext =
+        uvCanvas.getContext("2d");
+
+    // Load the existing diffuse texture
+    uvTextureImage = new Image();
+
+    uvTextureImage.addEventListener("load", () => {
+        drawUVPreview();
+    });
+
+    uvTextureImage.addEventListener("error", () => {
+        console.error("Failed to load UV preview texture");
+    });
+
+    uvTextureImage.src =
+        "textures/pear_diffuse.png";
+}
+
+// CGW - Draw transformed texture in 2D coordinate space
+function drawUVPreview() {
+
+    // Wait until the texture image is loaded
+    if (
+        !uvContext ||
+        !uvTextureImage ||
+        !uvTextureImage.complete ||
+        uvTextureImage.naturalWidth === 0
+    ) {
+        return;
+    }
+
+    const ctx = uvContext;
+
+    const width = uvCanvas.width;
+    const height = uvCanvas.height;
+
+    // Clear the previous frame
+    ctx.clearRect(0, 0, width, height);
+
+    // Convert surface coordinates to canvas coordinates
+    const centerX = pivotV * width;
+    const centerY = (1 - pivotU) * height;
+
+    // Convert rotation angle to radians
+    const angle = deg2rad(textureRotationAngle);
+
+    // Save the initial transformation
+    ctx.save();
+
+    // Translate the rotation center to the origin
+    ctx.translate(centerX, centerY);
+
+    // Canvas Y axis is directed downwards
+    ctx.rotate(-angle);
+
+    // Translate back to the original position
+    ctx.translate(-centerX, -centerY);
+
+    // Draw repeated texture tiles
+    for (let x = -2; x <= 2; x++) {
+
+        for (let y = -2; y <= 2; y++) {
+
+            ctx.drawImage(
+                uvTextureImage,
+                x * width,
+                y * height,
+                width,
+                height
+            );
+        }
+    }
+
+    // Restore the original coordinate system
+    ctx.restore();
+
+    // Draw the UV coordinate grid
+    drawUVGrid();
+
+    // Draw the rotation center
+    drawUVMarker(centerX, centerY);
+}
+
+// CGW - Draw UV coordinate grid
+function drawUVGrid() {
+
+    const ctx = uvContext;
+
+    const width = uvCanvas.width;
+    const height = uvCanvas.height;
+
+    const divisions = 10;
+
+    ctx.save();
+
+    ctx.strokeStyle =
+        "rgba(255, 255, 255, 0.25)";
+
+    ctx.lineWidth = 1;
+
+    // Draw vertical and horizontal grid lines
+    for (let i = 0; i <= divisions; i++) {
+
+        const x = width * i / divisions;
+        const y = height * i / divisions;
+
+        // Vertical line
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+
+        // Horizontal line
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+    }
+
+    // Draw the texture coordinate boundary
+    ctx.strokeStyle =
+        "rgba(255, 255, 255, 0.9)";
+
+    ctx.lineWidth = 3;
+
+    ctx.strokeRect(
+        1,
+        1,
+        width - 2,
+        height - 2
+    );
+
+    ctx.restore();
+}
+
+// CGW - Draw the rotation center in UV space
+function drawUVMarker(centerX, centerY) {
+
+    const ctx = uvContext;
+
+    const width = uvCanvas.width;
+    const height = uvCanvas.height;
+
+    ctx.save();
+
+    // Draw dashed coordinate guide lines
+    ctx.strokeStyle =
+        "rgba(255, 255, 255, 0.85)";
+
+    ctx.lineWidth = 1.5;
+
+    ctx.setLineDash([6, 6]);
+
+    // Vertical guide line
+    ctx.beginPath();
+    ctx.moveTo(centerX, 0);
+    ctx.lineTo(centerX, height);
+    ctx.stroke();
+
+    // Horizontal guide line
+    ctx.beginPath();
+    ctx.moveTo(0, centerY);
+    ctx.lineTo(width, centerY);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    // Draw the marker, including the periodic V seam
+    for (let i = -1; i <= 1; i++) {
+
+        const markerX = centerX + i * width;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            markerX,
+            centerY,
+            7,
+            0,
+            2 * Math.PI
+        );
+
+        ctx.fillStyle = "#ff1919";
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+    }
+
+    ctx.restore();
+}
+
+// CGW - Update texture rotation interface
+function updateTextureControls() {
+
+    document.getElementById("rotation-slider").value =
+        textureRotationAngle;
+
+    document.getElementById("rotation-value").textContent =
+        textureRotationAngle + "°";
+
+    document.getElementById("pivot-u").textContent =
+        pivotU.toFixed(2);
+
+    document.getElementById("pivot-v").textContent =
+        pivotV.toFixed(2);
+
+    drawUVPreview();
+}
+
+// CGW - Move rotation center using keyboard
+function handleTextureKeyboard(event) {
+
+    // Ignore browser shortcuts
+    if (event.ctrlKey || event.altKey || event.metaKey) {
+        return;
+    }
+
+    switch (event.code) {
+
+        case "KeyA":
+            pivotU -= PIVOT_STEP;
+            break;
+
+        case "KeyD":
+            pivotU += PIVOT_STEP;
+            break;
+
+        case "KeyW":
+            pivotV += PIVOT_STEP;
+            break;
+
+        case "KeyS":
+            pivotV -= PIVOT_STEP;
+            break;
+
+        default:
+            return;
+    }
+
+    // Keep U within the valid surface range
+    pivotU = Math.max(0, Math.min(1, pivotU));
+
+    // Wrap V around the periodic surface
+    pivotV = ((pivotV % 1) + 1) % 1;
+
+    // Prevent default browser behavior
+    event.preventDefault();
+
+    // Update displayed coordinates
+    updateTextureControls();
+}
+
+// CGW - Reset texture transformation
+function resetTextureRotation() {
+
+    textureRotationAngle = 0;
+
+    pivotU = 0.5;
+    pivotV = 0.5;
+
+    updateTextureControls();
+}
+
+// CGW - Initialize texture rotation controls
+function initTextureControls() {
+
+    const rotationSlider =
+        document.getElementById("rotation-slider");
+
+    const resetButton =
+        document.getElementById("reset-texture");
+
+    // Synchronize initial interface values
+    updateTextureControls();
+
+   // Update rotation angle
+    rotationSlider.addEventListener("input", () => {
+
+        textureRotationAngle =
+            Number(rotationSlider.value);
+
+        updateTextureControls();
+    });
+
+    // Keyboard movement of the rotation center
+    window.addEventListener(
+        "keydown",
+        handleTextureKeyboard
+    );
+
+    // Reset texture transformation
+    resetButton.addEventListener(
+        "click",
+        resetTextureRotation
+    );
+}
+
 /* Initialize the WebGL context. Called from init() */
 function initGL() {
     let prog = createProgram( gl, vertexShaderSource, fragmentShaderSource );
@@ -313,7 +650,20 @@ function initGL() {
             "NormalMapStrength"
         );
 
-    
+    // CGW - Texture rotation angle
+    shProgram.iTextureRotationAngle =
+        gl.getUniformLocation(
+            prog,
+            "TextureRotationAngle"
+        );
+
+    // CGW - Texture rotation center
+    shProgram.iTextureRotationCenter =
+        gl.getUniformLocation(
+            prog,
+            "TextureRotationCenter"
+        );
+
     surface = new Model('Pear Surface', 40, 48);
 
     // Generate indexed triangle mesh
@@ -422,9 +772,9 @@ function init() {
 
     window.addEventListener("resize", draw);
 
-    // Initialize interactive sliders
     initSurfaceControls();
+    initUVPreview();
+    initTextureControls();
 
-    // Start continuous light animation
     requestAnimationFrame(animate);
 }
